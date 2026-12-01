@@ -7,7 +7,7 @@
 **Z-Library 書籍検索・ダウンロードアシスタント** —— ミラー自動フェイルオーバー · `/zlib` コマンド · カード画像表示 · アカウントプールの割当管理
 
 [![Version](https://img.shields.io/github/v/tag/OMSociety/astrbot_plugin_zlibrary_assistant?label=version&color=blue)](https://github.com/OMSociety/astrbot_plugin_zlibrary_assistant/releases)
-[![AstrBot](https://img.shields.io/badge/AstrBot-%E2%89%A5v4-green.svg)](https://github.com/AstrBotDevs/AstrBot)
+[![AstrBot](https://img.shields.io/badge/AstrBot-%E2%89%A54.30.0-green.svg)](https://github.com/AstrBotDevs/AstrBot)
 [![License](https://img.shields.io/badge/license-MIT-orange.svg)](LICENSE)
 [![Stars](https://img.shields.io/github/stars/OMSociety/astrbot_plugin_zlibrary_assistant)](https://github.com/OMSociety/astrbot_plugin_zlibrary_assistant/stargazers)
 [![Issues](https://img.shields.io/github/issues/OMSociety/astrbot_plugin_zlibrary_assistant)](https://github.com/OMSociety/astrbot_plugin_zlibrary_assistant/issues)
@@ -20,7 +20,7 @@ Zlibrary Assistant は AstrBot に Z-Library の書籍検索とダウンロー�
 
 ## クイックスタート
 
-AstrBot WebUI のプラグインマーケットで「Zlibrary助手」を検索してインストールします。
+AstrBot WebUI のプラグインマーケットで「Zlibrary助手」を検索してインストールします。AstrBot 4.30.0 以降が必要です。
 
 ### 最小構成
 
@@ -33,7 +33,7 @@ AstrBot WebUI のプラグインマーケットで「Zlibrary助手」を検索�
 /zlib download 1
 ```
 
-> **注意**：公式ドメインにはブラウザ検証があり、通過できない接続元 IP もあります。その場合は内蔵ミラーへ自動で切り替わります。`/zlib diag` で現在到達できるミラーを確認できます。
+> **ヒント**：公式ドメインにはブラウザ検証があり、通過できない接続元 IP もあります。その場合は内蔵ミラーへ自動で切り替わります。`/zlib diag` で現在到達できるミラーを確認できます。
 
 ---
 
@@ -42,6 +42,8 @@ AstrBot WebUI のプラグインマーケットで「Zlibrary助手」を検索�
 `/zlib 搜索 资本论 -l zh` の実際の返答です。カードのフッターに、詳細・ダウンロード・ページ送りの書き方が出ます：
 
 ![検索結果カードのプレビュー](docs/card-preview.jpg)
+
+> **ヒント**：カードはクラウドレンダリングを優先し、届かない場合はローカルレンダリングに切り替わります。ローカルレンダリングにはシステムの CJK フォントが必要で、イメージに含まれていないと中国語が四角（豆腐）になります。Dockerfile に `RUN apt-get update && apt-get install -y --no-install-recommends fonts-noto-cjk` を追加するか、任意の CJK フォントを `data/font.ttf` としてコピーしてください。レンダリングが 15 秒を超えるとテキスト一覧に切り替わるため、クラウドレンダリングが遅い場合は `agent_runner.config.misc.tool_call_timeout` を大きくします。
 
 ---
 
@@ -90,6 +92,8 @@ AstrBot WebUI のプラグインマーケットで「Zlibrary助手」を検索�
 - `domains` のドメインが最優先、次に内蔵ミラー。ミラーから学習したドメインは最後で、アカウント認証情報を含まないリクエストにのみ使われます。
 - ミラーに届くかどうかは、利用している出口ネットワークに依存します。`/zlib 诊断` の結果で判断してください。
 
+> **ヒント**：すべてのミラーに届かない場合や「DiamWall 検証でブロック」と表示される場合は、まず `/zlib 诊断` で各ミラーの到達性を確認してください。公式メインドメインはブラウザ検証が必要でスクリプトでは通過できず、プロキシノードの切り替えが効くことが多いです。ご自身で動作を確認したミラーは `domains` に追加できます。「レート制限」と表示された場合も、プロキシノードの変更かリクエスト頻度の抑制で解消します。
+
 ---
 
 ## 設定項目
@@ -105,6 +109,8 @@ AstrBot WebUI のプラグインマーケットで「Zlibrary助手」を検索�
 | `accounts[].email` | string | `""` | アカウントのメール（代替。パスワードとセット） |
 | `accounts[].password` | string | `""` | アカウントのパスワード（代替） |
 
+> **ヒント**：ダウンロードで「枠を使い切った」と表示されたら翌日のリセットを待つか `accounts` にアカウントを追加し、「アカウント未設定」と表示されたらアカウントを 1 つ追加してください。メール/パスワードでログインできない場合は、ログインエンドポイントだけがリスク制御で拒否されていることが多いため、`remix_userid` + `remix_userkey` に切り替えてください。
+
 ### 接続設定
 
 | 設定 | 型 | 既定値 | 説明 |
@@ -113,11 +119,12 @@ AstrBot WebUI のプラグインマーケットで「Zlibrary助手」を検索�
 | `proxy` | string | `""` | HTTP または SOCKS プロキシ（例：`http://127.0.0.1:7890`） |
 | `max_download_mb` | int | `80` | 1 ファイルのダウンロード上限（MiB、1-512） |
 
+> **ヒント**：コンテナ内の `127.0.0.1` はコンテナ自身を指すため、検索が遅い・表紙がほぼプレースホルダーになる場合は `proxy` にループバックアドレスを指定している可能性があります。コンテナから到達できるアドレスを指定してください。Docker Desktop なら `http://host.docker.internal:ポート`、Linux ならホストの LAN IP を使い、プロキシソフトで LAN 接続を許可します。認証が必要なら `http://ユーザー名:パスワード@IP:ポート` と書きます。
+
 ### 検索とダウンロードの設定
 
 | 設定 | 型 | 既定値 | 説明 |
 |------|----|--------|------|
-| `search_limit` | int | `5` | 検索結果の既定件数（1-10） |
 | `search_timeout` | int | `30` | 検索・ページ送り・クォータ確認のタイムアウト（秒、5-300）。回線が悪い場合やプロキシ経由では大きめに |
 | `card_enabled` | bool | `true` | 検索結果をカード画像で表示。オフ、またはレンダリング失敗時はテキスト一覧を返します |
 | `download_admin_only` | bool | `false` | ダウンロードを管理者のみに限定 |
@@ -134,7 +141,6 @@ AstrBot WebUI のプラグインマーケットで「Zlibrary助手」を検索�
   "domains": [],
   "proxy": "",
   "max_download_mb": 80,
-  "search_limit": 5,
   "search_timeout": 30,
   "card_enabled": true,
   "download_admin_only": false
@@ -208,36 +214,6 @@ Tor をインストールして起動し、SOCKS ポートをローカルのみ�
 ダウンロードはバックグラウンドで進み、会話を占有しません。モデルは投入するとすぐ戻るため、同じセッションで会話を続けられます。完了したファイルも失敗理由もプラグインが直接送ります。同時ダウンロードは最大 2 件で、残りは順番待ちです。転送は 30 秒間データが届かない場合にのみ中断されるため、データが届き続ける限り大きなファイルでも打ち切られません。
 
 ---
-
-## FAQ
-
-### Q1：すべてのミラーが使えない、または「DiamWall 検証でブロック」と表示される
-
-まず `/zlib 诊断` を実行してください。公式メインドメインはブラウザ検証があり、スクリプトでは通過できません。ミラーに届くかは出口 IP に依存し、プロキシノードの切り替えが効くことが多いです。ご自身で動作を確認したミラーを `domains` に追加することもできます。
-
-### Q2：「レート制限」と表示される
-
-サイト側がアクセス頻度や共有の出口 IP にリスク制御をかけています。プロキシノードを変えるか、頻度を下げてください。該当ミラーは自動で冷却され、その間は他のミラーが使われます。
-
-### Q3：ダウンロードで「枠を使い切った」「アカウント未設定」と表示される
-
-無料アカウントの 1 日のダウンロード回数には上限があります（アカウント状態を参照）。翌日のリセットを待つか、`accounts` にアカウントを追加してください。
-
-### Q4：メール/パスワードでログインできない
-
-ログインエンドポイントだけがリスク制御で拒否されることがよくあります。`remix_userid` + `remix_userkey` を使ってください（[最小構成](#最小構成)を参照）。
-
-### Q5：結果画像の中国語が四角（豆腐）になる
-
-AstrBot のテキスト画像化はクラウドレンダリングを優先し、失敗するとローカルレンダリングに切り替わります。ローカルレンダリングにはシステムの CJK フォントが必要ですが、公式イメージには含まれていません。次のいずれかで解決します。
-
-1. Dockerfile に追加：`RUN apt-get update && apt-get install -y --no-install-recommends fonts-noto-cjk`
-2. 実行中のコンテナ：`docker exec -it <コンテナ名> bash -c "apt-get update && apt-get install -y --no-install-recommends fonts-noto-cjk"`
-3. 任意の CJK フォントを `data/font.ttf` としてコピー：`docker cp msyh.ttc <コンテナ名>:/AstrBot/data/font.ttf`
-
-### Q6：Docker で検索が遅い、表紙がすべてプレースホルダーになる
-
-コンテナは独立したネットワークで、`http://127.0.0.1:ポート` はコンテナ自身を指します。`proxy` にはコンテナから到達できるアドレスを設定してください。Docker Desktop なら `http://host.docker.internal:ポート`、Linux ならホストの LAN IP を使い、プロキシソフトで LAN 接続を許可します。認証が必要なら `http://ユーザー名:パスワード@IP:ポート` と書きます。クラウドのテキスト画像化に届かない場合、レンダリングには 25 秒のタイムアウトがありテキスト一覧に切り替わります。それでも時間が足りなければ `agent_runner.config.misc.tool_call_timeout` を大きくしてください。
 
 ## 変更履歴
 

@@ -10,6 +10,24 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.3.0] - 2026-12-02
+
+### 变更
+
+- **基线为 AstrBot 4.30.0**：`metadata.yaml` 声明 `astrbot_version: ">=4.30.0"`，低于该版本的宿主拒绝加载插件。
+- **助手输出经 `prepare_tool_output` 交付**：工具自己发送之前先把消息交给所在回合的投递策略，由它决定是否由插件执行平台发送。
+- **修正调用方自投递回合的重复发送**：宿主已代为投递时，插件不再把同一份内容再发一次。
+- **配置项的密钥字段在面板里遮罩**：`accounts[].remix_userkey` 与 `accounts[].password` 标记为 secret。
+- **搜索条数固定为 5 条**：面板不再提供 `search_limit`，工具参数 `limit` 仍可逐次指定，上限 10。
+
+### Changed
+
+- **The baseline is AstrBot 4.30.0**: `metadata.yaml` declares `astrbot_version: ">=4.30.0"`, and hosts below that version refuse to load the plugin.
+- **Assistant output is delivered through `prepare_tool_output`**: before a tool sends anything itself, the message goes to the delivery policy of its turn, which decides whether the plugin performs the platform send.
+- **Duplicate sends in caller-delivered turns are fixed**: when the host has already delivered the message, the plugin no longer sends the same content again.
+- **Secret option fields are masked in the panel**: `accounts[].remix_userkey` and `accounts[].password` are marked secret.
+- **Search returns a fixed 5 results**: the panel no longer offers `search_limit`; the tool argument `limit` can still be given per call, capped at 10.
+
 ## [1.2.1] - 2026-11-27
 
 ### 新增

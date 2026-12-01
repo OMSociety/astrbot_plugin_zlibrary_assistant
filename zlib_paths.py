@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import os
 
-from astrbot.core.utils.astrbot_path import get_astrbot_data_path
+from astrbot.api.util import get_astrbot_data_path
 
 # 与 metadata.yaml 的 name 及插件市场条目一致
 PLUGIN_NAME = "zlibrary_assistant"

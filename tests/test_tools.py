@@ -6,6 +6,7 @@ import asyncio
 import types
 
 import pytest
+from astrbot.core.message.message_event_result import MessageChain
 from mcp.types import CallToolResult
 from stubs import (
     FakeApi,
@@ -18,11 +19,13 @@ from stubs import (
     profile,
 )
 
+from astrbot_plugin_zlibrary_assistant.tools import common
 from astrbot_plugin_zlibrary_assistant.tools.common import (
     DEFAULT_DEADLINE,
     MAX_DEADLINE,
     MIN_DEADLINE,
     clamp_deadline,
+    deliver,
     is_admin_context,
     session_key,
 )
@@ -55,14 +58,19 @@ class Sent:
         return "".join(getattr(c, "text", "") for m in self.messages for c in m.chain)
 
 
-def ctx(*, admin=False, umo="umo-1"):
+def ctx(*, admin=False, umo="umo-1", send_to_user=True, output_turn=None):
+    """构造工具收到的调用上下文；字段与宿主 AstrAgentContext 的投递策略一致。"""
     event = types.SimpleNamespace(
         is_admin=lambda: admin,
         unified_msg_origin=umo,
         send=Sent().send,
     )
-    context = types.SimpleNamespace(context=types.SimpleNamespace(event=event))
-    return context
+    agent_context = types.SimpleNamespace(
+        event=event,
+        send_to_user=send_to_user,
+        _output_turn=output_turn,
+    )
+    return types.SimpleNamespace(context=agent_context)
 
 
 def sent_of(context) -> Sent:
@@ -117,6 +125,53 @@ class TestCommon:
     def test_session_key(self):
         assert session_key(ctx(umo="a:b:c")) == "a:b:c"
         assert session_key(None) == "tool-session"
+
+
+# ---------- 投递 ----------
+
+
+class TestDeliver:
+    @pytest.mark.asyncio
+    async def test_send_to_user_true_sends_through_the_event(self):
+        context = ctx()
+        assert await deliver(context, MessageChain().message("hi")) is True
+        assert sent_of(context).text == "hi"
+
+    @pytest.mark.asyncio
+    async def test_send_to_user_false_leaves_delivery_to_the_caller(self, monkeypatch):
+        monkeypatch.setattr(common, "prepare_tool_output", lambda *a, **kw: False)
+        context = ctx(send_to_user=False)
+        assert await deliver(context, MessageChain().message("hi")) is True
+        assert sent_of(context).components == []
+
+    @pytest.mark.asyncio
+    async def test_caller_owned_turn_without_output_turn_is_not_swallowed(
+        self, monkeypatch
+    ):
+        def prepare(*args, **kwargs):
+            raise RuntimeError("caller-owned delivery requires an active output turn.")
+
+        monkeypatch.setattr(common, "prepare_tool_output", prepare)
+        context = ctx(send_to_user=False)
+        with pytest.raises(RuntimeError):
+            await deliver(context, MessageChain().message("hi"))
+        assert sent_of(context).components == []
+
+    @pytest.mark.asyncio
+    async def test_context_without_event_is_not_sent(self):
+        assert (
+            await deliver(types.SimpleNamespace(), MessageChain().message("hi"))
+            is False
+        )
+
+    @pytest.mark.asyncio
+    async def test_send_failure_reports_not_delivered(self):
+        async def boom(message):
+            raise RuntimeError("平台离线")
+
+        context = ctx()
+        context.context.event.send = boom
+        assert await deliver(context, MessageChain().message("hi")) is False
 
 
 # ---------- 状态工具 ----------

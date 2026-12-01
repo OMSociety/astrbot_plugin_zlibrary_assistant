@@ -40,6 +40,9 @@ DOWNLOAD_RETENTION_DAYS = 7
 
 MAX_SEARCH_LIMIT = MAX_CARD_BOOKS
 
+# 每次搜索默认返回的条数：卡片图片高度与条数成正比，固定 5 条
+SEARCH_LIMIT = 5
+
 # 同时进行的下载数：超出的排队等待，避免多人同时下载时并开大量传输流、
 # 争抢同一批账号的额度
 DOWNLOAD_CONCURRENCY = 2
@@ -73,14 +76,13 @@ class ZlibService:
         *,
         data_dir: Path,
         renderer: Renderer | None,
-        search_limit: int = 5,
         card_enabled: bool = True,
         command_prefix: str = "/zlib",
     ):
         self.client = client
         self.download_dir = data_dir / "books"
         self.renderer = renderer
-        self.search_limit = max(1, min(int(search_limit), MAX_SEARCH_LIMIT))
+        self.search_limit = SEARCH_LIMIT
         self.card_enabled = card_enabled
         self.prefix = command_prefix
         self.memory = SearchMemory()

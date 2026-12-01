@@ -25,7 +25,8 @@
             "description": "remix_userkey（推荐）",
             "type": "string",
             "default": "",
-            "hint": "同上，复制 remix_userkey 的值，长期有效。remix 与邮箱密码都填时以 remix 为准"
+            "hint": "同上，复制 remix_userkey 的值，长期有效。remix 与邮箱密码都填时以 remix 为准",
+            "secret": true
           },
           "email": {
             "description": "账号邮箱（备选）",
@@ -37,7 +38,8 @@
             "description": "账号密码（备选）",
             "type": "string",
             "default": "",
-            "hint": "与邮箱成对填写"
+            "hint": "与邮箱成对填写",
+            "secret": true
           }
         }
       }
@@ -61,12 +63,6 @@
     "description": "单个下载文件体积上限（MiB）",
     "default": 80,
     "hint": "防止异常响应耗尽内存；有效范围 1-512"
-  },
-  "search_limit": {
-    "type": "int",
-    "description": "搜索默认返回条数",
-    "default": 5,
-    "hint": "范围 1-10，超过 10 会被限制以免卡片图片过长"
   },
   "search_timeout": {
     "type": "int",

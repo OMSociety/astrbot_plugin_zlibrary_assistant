@@ -16,6 +16,7 @@ from astrbot_plugin_zlibrary_assistant.zlib_service import (
     DOWNLOAD_CONCURRENCY,
     DOWNLOAD_RETENTION_DAYS,
     MAX_SEARCH_LIMIT,
+    SEARCH_LIMIT,
     ZlibService,
     format_book_lines,
 )
@@ -35,13 +36,13 @@ def make_service(tmp_path):
 
 class TestSearch:
     @pytest.mark.asyncio
-    async def test_default_limit_from_config_and_filters_forwarded(self, make_service):
-        svc, client = make_service(search_limit=4)
+    async def test_default_limit_and_filters_forwarded(self, make_service):
+        svc, client = make_service()
         await svc.search("u1", "x", language="chinese", extension="pdf")
         assert client.search_calls == [
             {
                 "query": "x",
-                "limit": 4,
+                "limit": SEARCH_LIMIT,
                 "page": 1,
                 "language": "chinese",
                 "extension": "pdf",

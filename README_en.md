@@ -7,7 +7,7 @@
 **Z-Library book search and download assistant** — automatic mirror failover · `/zlib` commands · card-image results · account pool with quota control
 
 [![Version](https://img.shields.io/github/v/tag/OMSociety/astrbot_plugin_zlibrary_assistant?label=version&color=blue)](https://github.com/OMSociety/astrbot_plugin_zlibrary_assistant/releases)
-[![AstrBot](https://img.shields.io/badge/AstrBot-%E2%89%A5v4-green.svg)](https://github.com/AstrBotDevs/AstrBot)
+[![AstrBot](https://img.shields.io/badge/AstrBot-%E2%89%A54.30.0-green.svg)](https://github.com/AstrBotDevs/AstrBot)
 [![License](https://img.shields.io/badge/license-MIT-orange.svg)](LICENSE)
 [![Stars](https://img.shields.io/github/stars/OMSociety/astrbot_plugin_zlibrary_assistant)](https://github.com/OMSociety/astrbot_plugin_zlibrary_assistant/stargazers)
 [![Issues](https://img.shields.io/github/issues/OMSociety/astrbot_plugin_zlibrary_assistant)](https://github.com/OMSociety/astrbot_plugin_zlibrary_assistant/issues)
@@ -20,7 +20,7 @@ Zlibrary Assistant brings Z-Library search and download to AstrBot. It carries a
 
 ## Quick start
 
-Search for "Zlibrary助手" in the AstrBot WebUI plugin market and install it.
+Search for "Zlibrary助手" in the AstrBot WebUI plugin market and install it. Requires AstrBot 4.30.0 or newer.
 
 ### Minimal configuration
 
@@ -42,6 +42,8 @@ Search for "Zlibrary助手" in the AstrBot WebUI plugin market and install it.
 What `/zlib search 资本论 -l zh` actually returns; the card footer shows how to ask for details, download and paging:
 
 ![Search result card preview](docs/card-preview.jpg)
+
+> **Note**: the card is rendered in the cloud first and falls back to local rendering, which needs a system CJK font; without one in the image, Chinese text shows as boxes — add `RUN apt-get update && apt-get install -y --no-install-recommends fonts-noto-cjk` to the Dockerfile, or copy a CJK font to `data/font.ttf`. Rendering that exceeds 15 seconds degrades to a text list; raise `agent_runner.config.misc.tool_call_timeout` if cloud rendering is slow.
 
 ---
 
@@ -90,6 +92,8 @@ Fence markers are stripped from book fields and the fields are truncated before 
 - Domains in `domains` have the highest priority, followed by the built-in mirrors; domains learned from a mirror come last and serve only requests without account credentials.
 - Whether a mirror is reachable depends on your egress network; rely on the result of `/zlib diag`.
 
+> **Note**: when every mirror is unreachable, or a request reports "DiamWall verification blocked", run `/zlib diag` first to see which mirrors are reachable; the official main domains require browser verification that scripts cannot pass, switching proxy node often helps, and you can add mirrors you have verified under `domains`. A "rate limited" report is answered the same way: switch proxy node or slow down.
+
 ---
 
 ## Configuration
@@ -105,6 +109,8 @@ Fence markers are stripped from book fields and the fields are truncated before 
 | `accounts[].email` | string | `""` | Account email (fallback, paired with the password) |
 | `accounts[].password` | string | `""` | Account password (fallback) |
 
+> **Note**: when a download reports that the account pool's daily quota is used up, wait for the daily reset or add more accounts under `accounts`; when it reports that no account is configured, add one. Email/password logins often fail because risk control rejects the login endpoint on its own — use `remix_userid` + `remix_userkey` instead.
+
 ### Connection settings
 
 | Option | Type | Default | Description |
@@ -113,11 +119,12 @@ Fence markers are stripped from book fields and the fields are truncated before 
 | `proxy` | string | `""` | HTTP or SOCKS proxy, e.g. `http://127.0.0.1:7890` |
 | `max_download_mb` | int | `80` | Maximum size of one download (MiB, 1-512) |
 
+> **Note**: inside a container `127.0.0.1` points at the container itself, so slow searches and mostly-placeholder covers usually mean `proxy` is set to a loopback address; set it to an address the container can reach — `http://host.docker.internal:port` on Docker Desktop, the host's LAN IP on Linux with "allow LAN" enabled in the proxy software, and `http://user:pass@IP:port` when the proxy needs authentication.
+
 ### Search and download settings
 
 | Option | Type | Default | Description |
 |--------|------|---------|-------------|
-| `search_limit` | int | `5` | Default number of search results (1-10) |
 | `search_timeout` | int | `30` | Timeout for search, paging and quota checks (seconds, 5-300); raise it on poor networks or behind a proxy |
 | `card_enabled` | bool | `true` | Show search results as a card image; with it off, or if rendering fails, a text list is sent |
 | `download_admin_only` | bool | `false` | Only admins may download |
@@ -134,7 +141,6 @@ Fence markers are stripped from book fields and the fields are truncated before 
   "domains": [],
   "proxy": "",
   "max_download_mb": 80,
-  "search_limit": 5,
   "search_timeout": 30,
   "card_enabled": true,
   "download_admin_only": false
@@ -208,36 +214,6 @@ Downloads are saved under `<data>/plugin_data/zlibrary_assistant/books/` and kep
 Downloads run in the background and do not occupy the conversation: the model returns immediately after submitting, so the session stays usable; the plugin sends the finished file itself and states the reason on failure. At most two downloads run at once and the rest queue up; a transfer is abandoned only after 30 seconds without receiving data, so a large file keeps going as long as bytes arrive.
 
 ---
-
-## FAQ
-
-### Q1: Every mirror is unavailable, or "DiamWall verification blocked"?
-
-Run `/zlib diag` first. The official main domains require browser verification that scripts cannot pass; whether a mirror is reachable depends on your egress IP, and switching proxy node often helps. You can also add mirrors you have verified yourself under `domains`.
-
-### Q2: "Rate limited"?
-
-The site applies risk control to request frequency and shared egress IPs. Switch proxy node or slow down; the affected mirror cools down automatically and other mirrors take over meanwhile.
-
-### Q3: Download says "quota exhausted" or "no account configured"?
-
-Free accounts have a limited number of downloads per day (see the account status). Wait for the daily reset or add more accounts under `accounts`.
-
-### Q4: Email/password login fails?
-
-The login endpoint is often rejected on its own by risk control. Use `remix_userid` + `remix_userkey` instead (see [Minimal configuration](#minimal-configuration)).
-
-### Q5: Chinese text in the result image appears as boxes?
-
-AstrBot's text-to-image prefers cloud rendering and falls back to local rendering, which needs a system CJK font that the official image does not ship. Fix (any one):
-
-1. Add to the Dockerfile: `RUN apt-get update && apt-get install -y --no-install-recommends fonts-noto-cjk`
-2. In a running container: `docker exec -it <container> bash -c "apt-get update && apt-get install -y --no-install-recommends fonts-noto-cjk"`
-3. Copy any CJK font to `data/font.ttf`: `docker cp msyh.ttc <container>:/AstrBot/data/font.ttf`
-
-### Q6: Slow searches or placeholder covers in Docker?
-
-A container is its own network: `http://127.0.0.1:port` points at the container itself. Set `proxy` to an address the container can reach: `http://host.docker.internal:port` on Docker Desktop, or the host's LAN IP on Linux with "allow LAN" enabled in the proxy software; with authentication use `http://user:pass@IP:port`. If cloud text-to-image is unreachable, rendering has a 25-second timeout and falls back to a text list; if time is still tight, raise `agent_runner.config.misc.tool_call_timeout`.
 
 ## Changelog
 

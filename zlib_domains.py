@@ -284,6 +284,7 @@ class DomainPool:
         now = self._clock()
         rows = []
         for s in sorted(self._states.values(), key=self._rank):
+            cooling = s.cooldown_until > now
             rows.append(
                 {
                     "base_url": s.base_url,
@@ -292,7 +293,8 @@ class DomainPool:
                     "fail_count": s.fail_count,
                     "latency_ms": None if s.latency is None else int(s.latency * 1000),
                     "last_category": s.last_category,
-                    "cooling": s.cooldown_until > now,
+                    "cooling": cooling,
+                    "cooldown_seconds": (int(s.cooldown_until - now) if cooling else 0),
                 }
             )
         return rows

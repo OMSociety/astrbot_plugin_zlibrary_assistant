@@ -5,6 +5,7 @@ from __future__ import annotations
 from astrbot.api import logger
 from astrbot.core.agent.run_context import ContextWrapper
 from astrbot.core.astr_agent_context import AstrAgentContext
+from astrbot.core.astr_agent_runtime.tools.output import prepare_tool_output
 from astrbot.core.message.message_event_result import MessageChain
 
 # 搜索、翻页与额度查询的时限（秒），由配置项 search_timeout 设定。镜像不稳时
@@ -53,23 +54,15 @@ async def deliver(
     """把消息直接投递给用户，返回是否已发出。
 
     插件自己发而不是把路径交给模型转述：模型的上下文里不该出现文件路径，
-    用户在对话里也该立刻看到结果。AstrBot 4.30 起由回合的投递策略决定
-    工具能否直接发（`prepare_tool_output` 返回 False 表示宿主会代为投递），
-    4.29 及更早没有这层策略，直接经消息事件发送即可。
+    用户在对话里也该立刻看到结果。回合的投递策略决定工具能不能直接发：
+    `prepare_tool_output` 已把内容交给宿主、返回 False 时（调用方自投递的回合）
+    消息已由宿主送达，这里不再重复发送。
     """
     agent_context = getattr(context, "context", None)
     event = _event(context)
     if event is None:
         return False
-    should_send = True
-    prepare = _prepare_tool_output()
-    if prepare is not None:
-        try:
-            should_send = bool(prepare(agent_context, message))
-        except Exception as e:  # noqa: BLE001 - 投递策略异常时退回直接发送
-            logger.debug(f"工具输出投递策略不可用，改为直接发送: {e}")
-            should_send = True
-    if not should_send:
+    if not prepare_tool_output(agent_context, message):
         return True
     try:
         await event.send(message)
@@ -77,14 +70,3 @@ async def deliver(
         logger.warning(f"发送消息失败: {type(e).__name__}: {e}")
         return False
     return True
-
-
-def _prepare_tool_output():
-    """取 AstrBot 的投递策略函数；4.29 及更早没有它，返回 None。"""
-    try:
-        from astrbot.core.astr_agent_runtime.tools.output import (
-            prepare_tool_output,
-        )
-    except Exception:  # noqa: BLE001 - 旧版本没有该模块属正常情况
-        return None
-    return prepare_tool_output

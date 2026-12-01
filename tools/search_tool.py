@@ -37,7 +37,7 @@ class ZlibSearchBooksTool(FunctionTool[AstrAgentContext]):
         "用户只是闲聊、问概念或可以用自身知识回答时不要调用。"
         "一次没搜到时换个关键词可以再搜；"
         "用户要的是特定版本（语言、格式不同）时，先看简介再决定，不必反复搜同一关键词。"
-        "结果分页时用 page 取其他页；条数上限由插件配置决定，无需猜测默认值。"
+        "结果分页时用 page 取其他页；每次默认返回 5 条，最多 10 条。"
         "用户确认要某本书后，用返回里的 id 调用 zlib_download_book。"
     )
     parameters: dict = Field(
@@ -50,7 +50,7 @@ class ZlibSearchBooksTool(FunctionTool[AstrAgentContext]):
                 },
                 "limit": {
                     "type": "integer",
-                    "description": "本页条数上限（可选；不传则用插件配置的 search_limit，最大 10）",
+                    "description": "本页条数上限（可选；不传则默认 5，最大 10）",
                 },
                 "page": {
                     "type": "integer",

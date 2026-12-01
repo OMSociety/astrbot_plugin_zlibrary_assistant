@@ -102,7 +102,6 @@ class ZLibraryAssistantPlugin(Star):
             self.client,
             data_dir=data_dir,
             renderer=self._render,
-            search_limit=int(config.get("search_limit", 5) or 5),
             card_enabled=bool(config.get("card_enabled", True)),
             command_prefix=COMMAND_PREFIX,
         )

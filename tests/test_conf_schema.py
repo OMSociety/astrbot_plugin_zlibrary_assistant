@@ -13,7 +13,6 @@ EXPECTED = {
     "domains": ("list", []),
     "proxy": ("string", ""),
     "max_download_mb": ("int", 80),
-    "search_limit": ("int", 5),
     "search_timeout": ("int", 30),
     "card_enabled": ("bool", True),
     "download_admin_only": ("bool", False),

@@ -7,12 +7,12 @@
 **Z-Library 图书搜索与下载助手** —— 多镜像自动故障转移 · `/zlib` 指令 · 卡片图片结果 · 账号池额度管控
 
 [![Version](https://img.shields.io/github/v/tag/OMSociety/astrbot_plugin_zlibrary_assistant?label=version&color=blue)](https://github.com/OMSociety/astrbot_plugin_zlibrary_assistant/releases)
-[![AstrBot](https://img.shields.io/badge/AstrBot-%E2%89%A5v4-green.svg)](https://github.com/AstrBotDevs/AstrBot)
+[![AstrBot](https://img.shields.io/badge/AstrBot-%E2%89%A54.30.0-green.svg)](https://github.com/AstrBotDevs/AstrBot)
 [![License](https://img.shields.io/badge/license-MIT-orange.svg)](LICENSE)
 [![Stars](https://img.shields.io/github/stars/OMSociety/astrbot_plugin_zlibrary_assistant)](https://github.com/OMSociety/astrbot_plugin_zlibrary_assistant/stargazers)
 [![Issues](https://img.shields.io/github/issues/OMSociety/astrbot_plugin_zlibrary_assistant)](https://github.com/OMSociety/astrbot_plugin_zlibrary_assistant/issues)
 
-[快速开始](#快速开始) • [效果预览](#效果预览) • [指令](#指令) • [LLM 工具](#llm-可调用工具) • [镜像域名](#镜像域名与故障转移) • [配置项](#配置项说明) • [Tor/onion](#toronion-部署) • [架构](#架构) • [常见问题](#常见问题) • [更新日志](CHANGELOG.md)
+[快速开始](#快速开始) • [效果预览](#效果预览) • [指令](#指令) • [LLM 工具](#llm-可调用工具) • [镜像域名](#镜像域名与故障转移) • [配置项](#配置项说明) • [Tor/onion](#toronion-部署) • [架构](#架构) • [更新日志](CHANGELOG.md)
 
 </div>
 
@@ -22,7 +22,7 @@ Zlibrary 助手为 AstrBot 提供 Z-Library 图书搜索与下载：内置多个
 
 ## 快速开始
 
-在 AstrBot WebUI 的插件市场搜索「Zlibrary助手」并安装。
+在 AstrBot WebUI 的插件市场搜索「Zlibrary助手」并安装。需要 AstrBot 4.30.0 及以上。
 
 ### 最小配置
 
@@ -44,6 +44,8 @@ Zlibrary 助手为 AstrBot 提供 Z-Library 图书搜索与下载：内置多个
 `/zlib 搜索 资本论 -l zh` 的实际返回，卡片页脚给出详情、下载与翻页的写法：
 
 ![搜索结果卡片预览](docs/card-preview.jpg)
+
+> **提示**：卡片优先走云端渲染，不可用时回退本地渲染，本地渲染依赖系统中文字体；容器镜像未预装时中文显示为方块，可在 Dockerfile 加 `RUN apt-get update && apt-get install -y --no-install-recommends fonts-noto-cjk`，或把任意中文字体复制为 `data/font.ttf`。渲染超过 15 秒即降级为文本书目，云端渲染偏慢时调大 `agent_runner.config.misc.tool_call_timeout`。
 
 ---
 
@@ -92,6 +94,8 @@ Zlibrary 助手为 AstrBot 提供 Z-Library 图书搜索与下载：内置多个
 - `domains` 中填写的域名优先级最高；其后是内置镜像；从镜像学到的域名排在最后，且只用于不带账号凭证的搜索请求。
 - 镜像能否访问取决于你的出口网络，请以 `/zlib 诊断` 的结果为准。
 
+> **提示**：全部镜像都不可达、或提示「DiamWall 验证拦截」时，先运行 `/zlib 诊断` 看各镜像的可达性；官方主域要求浏览器验证，脚本无法通过，换代理节点往往有效，也可在 `domains` 填你自己验证过可用的镜像。提示「IP 被限流」时更换代理节点或降低请求频率。
+
 ---
 
 ## 配置项说明
@@ -107,6 +111,8 @@ Zlibrary 助手为 AstrBot 提供 Z-Library 图书搜索与下载：内置多个
 | `accounts[].email` | string | `""` | 账号邮箱（备选，与密码成对） |
 | `accounts[].password` | string | `""` | 账号密码（备选） |
 
+> **提示**：下载提示「账号池今日下载额度已全部用完」时，等次日重置或在 `accounts` 添加更多账号；提示「未配置任何账号」时先添加一个账号。邮箱密码登录失败多因登录端点被风控单独拒绝，改填 `remix_userid` + `remix_userkey`。
+
 ### 连接设置
 
 | 配置项 | 类型 | 默认值 | 说明 |
@@ -115,11 +121,12 @@ Zlibrary 助手为 AstrBot 提供 Z-Library 图书搜索与下载：内置多个
 | `proxy` | string | `""` | HTTP 或 SOCKS 代理，如 `http://127.0.0.1:7890` |
 | `max_download_mb` | int | `80` | 单个下载文件体积上限（MiB，1-512） |
 
+> **提示**：Docker 中 `127.0.0.1` 指向容器自身，搜索慢、封面多为占位常因 `proxy` 填了本机回环地址；请填容器可达的地址：Docker Desktop 用 `http://host.docker.internal:端口`，Linux 用宿主机局域网 IP 并在代理软件中允许局域网连接，需要认证时写 `http://用户名:密码@IP:端口`。
+
 ### 搜索与下载设置
 
 | 配置项 | 类型 | 默认值 | 说明 |
 |--------|------|--------|------|
-| `search_limit` | int | `5` | 搜索默认条数（1-10） |
 | `search_timeout` | int | `30` | 搜索、翻页与额度查询的超时（秒，5-300）；网络差或走代理时可调大 |
 | `card_enabled` | bool | `true` | 以卡片图片展示搜索结果；关闭或渲染失败时回复文本书目 |
 | `download_admin_only` | bool | `false` | 下载仅管理员可用 |
@@ -136,7 +143,6 @@ Zlibrary 助手为 AstrBot 提供 Z-Library 图书搜索与下载：内置多个
   "domains": [],
   "proxy": "",
   "max_download_mb": 80,
-  "search_limit": 5,
   "search_timeout": 30,
   "card_enabled": true,
   "download_admin_only": false
@@ -210,36 +216,6 @@ services:
 下载在后台进行，不占用对话：模型提交后立即返回，同会话可以继续聊天；文件下载完由插件直接发给用户，失败时也由插件直接说明原因。同时进行的下载最多两个，其余排队；传输连续 30 秒没有收到数据才判为中断，数据持续到达时大文件不会被总时限掐断。
 
 ---
-
-## 常见问题
-
-### Q1：所有镜像都不可用，或提示「DiamWall 验证拦截」？
-
-先执行 `/zlib 诊断`。官方主域启用了浏览器验证，脚本无法通过；镜像是否可达取决于出口 IP，换代理节点往往有效。也可在 `domains` 添加你自己验证过可用的镜像。
-
-### Q2：提示「IP 被限流」？
-
-站点对访问频率与共享出口 IP 有风控。更换代理节点或降低请求频率；该镜像会自动冷却，期间转移到其他镜像。
-
-### Q3：下载提示「账号池今日下载额度已全部用完」或「未配置任何账号」？
-
-免费账号每日下载次数有限（以账号状态为准）。等待次日重置，或在 `accounts` 添加更多账号。
-
-### Q4：邮箱密码登录失败？
-
-登录端点经常被风控单独拒绝。改填 `remix_userid` + `remix_userkey`（见[最小配置](#最小配置)）。
-
-### Q5：搜索结果图片里的中文变成方块？
-
-AstrBot 文转图优先走云端渲染，失败时回退本地渲染，本地渲染需要系统中文字体，而官方镜像未预装。解决（任选其一）：
-
-1. Dockerfile 加一行：`RUN apt-get update && apt-get install -y --no-install-recommends fonts-noto-cjk`
-2. 运行中的容器：`docker exec -it <容器名> bash -c "apt-get update && apt-get install -y --no-install-recommends fonts-noto-cjk"`
-3. 把任意中文字体复制为 `data/font.ttf`：`docker cp msyh.ttc <容器名>:/AstrBot/data/font.ttf`
-
-### Q6：Docker 部署时搜索很慢、封面全是占位？
-
-容器是独立网络环境，`http://127.0.0.1:端口` 指向容器自己。`proxy` 请填容器可访问的地址：Docker Desktop 可用 `http://host.docker.internal:端口`，Linux 用宿主机局域网 IP 并在代理软件中允许局域网连接；需要认证时写 `http://用户名:密码@IP:端口`。云端文转图不可达时，渲染有 25 秒超时保护并自动降级为文本书目；仍嫌紧可调大 `agent_runner.config.misc.tool_call_timeout`。
 
 ## 更新日志
 
