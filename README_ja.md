@@ -219,14 +219,10 @@ Tor をインストールして起動し、SOCKS ポートをローカルのみ�
 
 > **[変更履歴の全文を見る →](CHANGELOG.md)**
 
-## サポートと謝辞
+## サポート
 
 このプラグインが役に立ったら Star をお願いします。質問や提案は [Issue](https://github.com/OMSociety/astrbot_plugin_zlibrary_assistant/issues) または [Pull Request](https://github.com/OMSociety/astrbot_plugin_zlibrary_assistant/pulls) でお寄せください。
 
-- [AstrBot](https://github.com/AstrBotDevs/AstrBot) オープンソースのチャットボットフレームワーク
+## ライセンスと謝辞
 
-## ライセンスと作者
-
-本プロジェクトは [MIT-NA（MIT No Anthropic）ライセンス](LICENSE) で公開されています。
-
-[@OMSociety](https://github.com/OMSociety)
+本プロジェクトは [OMSociety](https://github.com/OMSociety) が保守し、[MIT-NA](LICENSE) ライセンスで公開しています。第三者の著作物にはそれぞれのライセンスが適用されます。詳しくは[出典と謝辞](NOTICE.md)をご覧ください。

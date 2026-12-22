@@ -219,14 +219,10 @@ services:
 
 > **[Полный журнал изменений →](CHANGELOG.md)**
 
-## Поддержка и благодарности
+## Поддержка
 
 Если плагин вам помог, поставьте Star. Вопросы и предложения присылайте через [Issue](https://github.com/OMSociety/astrbot_plugin_zlibrary_assistant/issues) или [Pull Request](https://github.com/OMSociety/astrbot_plugin_zlibrary_assistant/pulls).
 
-- [AstrBot](https://github.com/AstrBotDevs/AstrBot) — открытый фреймворк чат-ботов
+## Лицензия и благодарности
 
-## Лицензия и автор
-
-Проект распространяется по лицензии [MIT-NA (MIT No Anthropic)](LICENSE).
-
-[@OMSociety](https://github.com/OMSociety)
+Проект поддерживается [OMSociety](https://github.com/OMSociety) и распространяется по лицензии [MIT-NA](LICENSE). Материалы третьих лиц распространяются на условиях соответствующих лицензий. См. [источники и благодарности](NOTICE.md).

@@ -219,14 +219,10 @@ Downloads run in the background and do not occupy the conversation: the model re
 
 > **[Read the full changelog →](CHANGELOG.md)**
 
-## Support and credits
+## Support
 
 If this plugin helps you, a Star is welcome. Please file questions and suggestions as an [Issue](https://github.com/OMSociety/astrbot_plugin_zlibrary_assistant/issues) or [Pull Request](https://github.com/OMSociety/astrbot_plugin_zlibrary_assistant/pulls).
 
-- [AstrBot](https://github.com/AstrBotDevs/AstrBot) open-source chatbot framework
+## License and acknowledgments
 
-## License and author
-
-Released under the [MIT-NA (MIT No Anthropic) License](LICENSE).
-
-[@OMSociety](https://github.com/OMSociety)
+[OMSociety](https://github.com/OMSociety) maintains this project under the [MIT-NA](LICENSE) license. Third-party materials remain under their respective licenses. See [Sources and acknowledgments](NOTICE.md).
